@@ -4,6 +4,7 @@ const helmet = require('helmet');
 const { env } = require('./config/env');
 const { sendSuccess } = require('./utils/response');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
+const authRoutes = require('./routes/authRoutes');
 
 const app = express();
 
@@ -41,7 +42,8 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// Feature routes will be mounted here in Phases 2, 3, and 5
+// API Routes
+app.use('/api/auth', authRoutes);
 
 // 404 & global error handling
 app.use(notFoundHandler);
