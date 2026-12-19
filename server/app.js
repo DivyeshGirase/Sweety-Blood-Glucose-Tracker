@@ -5,6 +5,7 @@ const { env } = require('./config/env');
 const { sendSuccess } = require('./utils/response');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 const authRoutes = require('./routes/authRoutes');
+const readingRoutes = require('./routes/readingRoutes');
 
 const app = express();
 
@@ -44,6 +45,7 @@ app.get('/api/health', (req, res) => {
 
 // API Routes
 app.use('/api/auth', authRoutes);
+app.use('/api/readings', readingRoutes);
 
 // 404 & global error handling
 app.use(notFoundHandler);
