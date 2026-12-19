@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { getReadingsRequest, deleteReadingRequest } from '../services/readingService';
+import { getDailyReportRequest } from '../services/reportService';
 import { getApiErrorMessage } from '../services/api';
 import { TIME_SLOTS, MAX_READINGS_PER_DAY } from '../utils/constants';
 import { getTodayDateString, formatDisplayDate } from '../utils/dateUtils';
@@ -24,24 +25,16 @@ import AlertBanner from '../components/AlertBanner';
 import ReadingModal from '../components/ReadingModal';
 import ConfirmDialog from '../components/ConfirmDialog';
 
-function computeSummary(readings) {
-  if (!readings.length) {
-    return { highest: null, lowest: null, average: null, total: 0 };
-  }
-  const values = readings.map((r) => r.glucose_value);
-  const sum = values.reduce((acc, v) => acc + v, 0);
-  return {
-    highest: Math.max(...values),
-    lowest: Math.min(...values),
-    average: Number((sum / values.length).toFixed(1)),
-    total: values.length,
-  };
-}
-
 export default function DashboardPage() {
   const { user } = useAuth();
   const today = getTodayDateString();
 
+  const [todaySummary, setTodaySummary] = useState({
+    highest: null,
+    lowest: null,
+    average: null,
+    totalReadings: 0,
+  });
   const [todayReadings, setTodayReadings] = useState([]);
   const [recentReadings, setRecentReadings] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -57,11 +50,18 @@ export default function DashboardPage() {
   const loadDashboard = useCallback(async () => {
     setLoading(true);
     try {
-      const [todayRes, allRes] = await Promise.all([
-        getReadingsRequest({ date: today }),
+      const [dailyReportRes, allRes] = await Promise.all([
+        getDailyReportRequest(today),
         getReadingsRequest(),
       ]);
-      setTodayReadings(todayRes.data.readings || []);
+      const reportData = dailyReportRes.data;
+      setTodaySummary({
+        highest: reportData.highest,
+        lowest: reportData.lowest,
+        average: reportData.average,
+        totalReadings: reportData.totalReadings,
+      });
+      setTodayReadings(reportData.readings || []);
       setRecentReadings((allRes.data.readings || []).slice(0, 6));
     } catch (err) {
       setBanner({ type: 'error', message: getApiErrorMessage(err, 'Failed to load dashboard data.') });
@@ -74,7 +74,12 @@ export default function DashboardPage() {
     loadDashboard();
   }, [loadDashboard]);
 
-  const summary = computeSummary(todayReadings);
+  const summary = {
+    highest: todaySummary.highest,
+    lowest: todaySummary.lowest,
+    average: todaySummary.average,
+    total: todaySummary.totalReadings,
+  };
   const usedSlotsMap = new Map(todayReadings.map((r) => [r.time_slot, r]));
   const nextAvailableSlot = TIME_SLOTS.find((slot) => !usedSlotsMap.has(slot.value))?.value || 'morning';
 
