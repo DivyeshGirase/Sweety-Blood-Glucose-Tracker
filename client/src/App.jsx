@@ -1,11 +1,14 @@
 import React from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { useAuth } from './hooks/useAuth';
 import ProtectedRoute from './components/ProtectedRoute';
+import AppLayout from './layouts/AppLayout';
+import LoadingSpinner from './components/LoadingSpinner';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
-import LoadingSpinner from './components/LoadingSpinner';
+import DashboardPage from './pages/DashboardPage';
+import ReadingsPage from './pages/ReadingsPage';
 
 function PublicOnlyRoute({ children }) {
   const { isAuthenticated, loading } = useAuth();
@@ -21,20 +24,23 @@ function PublicOnlyRoute({ children }) {
   return children;
 }
 
-function DashboardPlaceholder() {
-  const { user, logout } = useAuth();
+function ProtectedLayout() {
   return (
-    <div className="min-h-screen flex items-center justify-center p-6">
-      <div className="card max-w-md w-full p-8 text-center">
-        <h1 className="text-2xl font-bold text-slate-900">Welcome, {user?.name}</h1>
-        <p className="mt-2 text-sm text-slate-500">{user?.email}</p>
-        <p className="mt-4 text-xs text-slate-400">
-          Phase 2 authentication is complete. Dashboard & Readings arrive in Phase 4.
-        </p>
-        <button type="button" onClick={logout} className="btn-secondary mt-6">
-          Logout
-        </button>
-      </div>
+    <ProtectedRoute>
+      <AppLayout>
+        <Outlet />
+      </AppLayout>
+    </ProtectedRoute>
+  );
+}
+
+function ReportsPlaceholder() {
+  return (
+    <div className="card p-8 text-center">
+      <h1 className="text-xl font-bold text-slate-900">Reports</h1>
+      <p className="mt-2 text-sm text-slate-500">
+        Daily, month-to-date, and previous monthly reports are coming in Phase 5.
+      </p>
     </div>
   );
 }
@@ -60,14 +66,13 @@ function App() {
               </PublicOnlyRoute>
             }
           />
-          <Route
-            path="/dashboard"
-            element={
-              <ProtectedRoute>
-                <DashboardPlaceholder />
-              </ProtectedRoute>
-            }
-          />
+
+          <Route element={<ProtectedLayout />}>
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/readings" element={<ReadingsPage />} />
+            <Route path="/reports" element={<ReportsPlaceholder />} />
+          </Route>
+
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
