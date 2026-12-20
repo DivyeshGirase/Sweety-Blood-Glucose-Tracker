@@ -46,16 +46,6 @@ async function createReading(userId, { reading_date, time_slot, glucose_value })
     await client.query('BEGIN');
     await acquireUserDateLocks(client, userId, [reading_date]);
 
-    const duplicateCheck = await client.query(
-      `SELECT id FROM readings
-       WHERE user_id = $1 AND reading_date = $2 AND time_slot = $3`,
-      [userId, reading_date, time_slot]
-    );
-
-    if (duplicateCheck.rowCount > 0) {
-      throw new AppError(formatDuplicateSlotMessage(time_slot), 409);
-    }
-
     const countResult = await client.query(
       `SELECT COUNT(*)::int AS total
        FROM readings
@@ -65,6 +55,16 @@ async function createReading(userId, { reading_date, time_slot, glucose_value })
 
     if (countResult.rows[0].total >= MAX_READINGS_PER_DAY) {
       throw new AppError('You can add only 4 readings per day.', 409);
+    }
+
+    const duplicateCheck = await client.query(
+      `SELECT id FROM readings
+       WHERE user_id = $1 AND reading_date = $2 AND time_slot = $3`,
+      [userId, reading_date, time_slot]
+    );
+
+    if (duplicateCheck.rowCount > 0) {
+      throw new AppError(formatDuplicateSlotMessage(time_slot), 409);
     }
 
     const insertResult = await client.query(
@@ -111,11 +111,24 @@ async function getReadings(userId, filters = {}) {
     conditions.push(`time_slot = $${params.length}`);
   }
 
+  const paginated = filters.page !== undefined || filters.limit !== undefined;
+  const { page = 1, limit = 20 } = filters;
+  const where = conditions.join(' AND ');
+  let total;
+  let pagination = '';
+  if (paginated) {
+    const count = await query(`SELECT COUNT(*)::int AS total FROM readings WHERE ${where}`, params);
+    total = count.rows[0].total;
+    params.push(limit, (page - 1) * limit);
+    pagination = `LIMIT $${params.length - 1} OFFSET $${params.length}`;
+  }
+
   const sql = `
     SELECT ${READING_COLUMNS}
     FROM readings
-    WHERE ${conditions.join(' AND ')}
+    WHERE ${where}
     ORDER BY reading_date DESC, ${TIME_SLOT_ORDER_SQL} ASC
+    ${pagination}
   `;
 
   const result = await query(sql, params);
@@ -124,7 +137,8 @@ async function getReadings(userId, filters = {}) {
   return {
     readings,
     groupedByDay: groupReadingsByDay(readings),
-    total: readings.length,
+    total: total ?? readings.length,
+    ...(paginated && { page, limit }),
   };
 }
 
@@ -177,18 +191,6 @@ async function updateReading(userId, readingId, updates) {
     const dateChanged = targetDate !== existing.reading_date;
     const slotChanged = targetTimeSlot !== existing.time_slot;
 
-    if (dateChanged || slotChanged) {
-      const duplicateCheck = await client.query(
-        `SELECT id FROM readings
-         WHERE user_id = $1 AND reading_date = $2 AND time_slot = $3 AND id <> $4`,
-        [userId, targetDate, targetTimeSlot, readingId]
-      );
-
-      if (duplicateCheck.rowCount > 0) {
-        throw new AppError(formatDuplicateSlotMessage(targetTimeSlot), 409);
-      }
-    }
-
     if (dateChanged) {
       const countResult = await client.query(
         `SELECT COUNT(*)::int AS total
@@ -199,6 +201,18 @@ async function updateReading(userId, readingId, updates) {
 
       if (countResult.rows[0].total >= MAX_READINGS_PER_DAY) {
         throw new AppError('You can add only 4 readings per day.', 409);
+      }
+    }
+
+    if (dateChanged || slotChanged) {
+      const duplicateCheck = await client.query(
+        `SELECT id FROM readings
+         WHERE user_id = $1 AND reading_date = $2 AND time_slot = $3 AND id <> $4`,
+        [userId, targetDate, targetTimeSlot, readingId]
+      );
+
+      if (duplicateCheck.rowCount > 0) {
+        throw new AppError(formatDuplicateSlotMessage(targetTimeSlot), 409);
       }
     }
 

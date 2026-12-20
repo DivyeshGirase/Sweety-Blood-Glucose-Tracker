@@ -101,6 +101,47 @@ describe('Readings CRUD & Validation API (Integration)', () => {
     expect(dup.body.message).toBe('You already have an after breakfast reading for this date.');
   });
 
+  async function addReading(date, slot) {
+    const result = await request(app).post('/api/readings')
+      .set('Authorization', `Bearer ${userAToken}`)
+      .send({ reading_date: date, time_slot: slot, glucose_value: 100 })
+      .expect(201);
+    return result.body.data.reading;
+  }
+
+  test('A full day rejects a fifth reading and a move, but allows a value edit', async () => {
+    const auth = `Bearer ${userAToken}`;
+    const first = await addReading(testDate, 'morning');
+    for (const slot of ['after_breakfast', 'after_lunch', 'after_dinner']) {
+      await addReading(testDate, slot);
+    }
+    const extra = await addReading(getPastDateString(2), 'morning');
+    const fifth = await request(app).post('/api/readings').set('Authorization', auth)
+      .send({ reading_date: testDate, time_slot: 'morning', glucose_value: 99 }).expect(409);
+    const move = await request(app).put(`/api/readings/${extra.id}`).set('Authorization', auth)
+      .send({ reading_date: testDate }).expect(409);
+    for (const response of [fifth, move]) {
+      expect(response.body.message).toBe('You can add only 4 readings per day.');
+    }
+    await request(app).put(`/api/readings/${first.id}`).set('Authorization', auth)
+      .send({ glucose_value: 105 }).expect(200);
+  });
+
+  test('Pagination respects date filters, slot order and page bounds', async () => {
+    await addReading(testDate, 'after_lunch');
+    await addReading(testDate, 'morning');
+    await addReading(getPastDateString(2), 'morning');
+    const list = (page) => request(app).get('/api/readings')
+      .set('Authorization', `Bearer ${userAToken}`).query({ date: testDate, page, limit: 1 });
+    const second = await list(2).expect(200);
+    expect(second.body.data).toMatchObject({
+      total: 2, page: 2, limit: 1, readings: [{ time_slot: 'after_lunch' }],
+    });
+    const empty = await list(3).expect(200);
+    expect(empty.body.data).toMatchObject({ total: 2, readings: [] });
+    await list(0).expect(400);
+  });
+
   test('Handles concurrent duplicate slot requests safely via DB transaction & advisory lock', async () => {
     const payload = {
       reading_date: testDate,

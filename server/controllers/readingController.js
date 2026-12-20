@@ -27,6 +27,8 @@ async function getReadings(req, res, next) {
       endDate: req.query.endDate,
       time_slot: req.query.time_slot,
       grouped: req.query.grouped,
+      page: req.query.page,
+      limit: req.query.limit,
     });
 
     return sendSuccess(res, {

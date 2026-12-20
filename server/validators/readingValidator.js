@@ -122,6 +122,10 @@ const updateReadingValidation = [
 ];
 
 const listReadingsQueryValidation = [
+  query('page').optional().isString().isInt({ min: 1, max: 2147483647 })
+    .withMessage('Page must be a positive integer.').toInt(),
+  query('limit').optional().isString().isInt({ min: 1, max: 100 })
+    .withMessage('Limit must be an integer from 1 to 100.').toInt(),
   query('date')
     .optional()
     .custom((value) => isValidDateString(value))
