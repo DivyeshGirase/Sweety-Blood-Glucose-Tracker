@@ -117,14 +117,6 @@ export default function LoginPage() {
             Create an account
           </Link>
         </p>
-
-        <div className="rounded-xl border border-violet-100 bg-violet-50/70 px-4 py-3 text-xs text-slate-600">
-          <p className="font-semibold text-violet-700">Demo Account (after seeding database)</p>
-          <p className="mt-1">
-            Email: <span className="font-mono font-medium">demo@sweety.app</span> · Password:{' '}
-            <span className="font-mono font-medium">Password123!</span>
-          </p>
-        </div>
       </form>
     </AuthLayout>
   );
