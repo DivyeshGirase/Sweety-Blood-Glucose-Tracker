@@ -6,6 +6,12 @@ Built with **React + Vite + Tailwind CSS**, **Node.js + Express.js**, and **Post
 
 ---
 
+## Screenshots
+
+![Dashboard with today's glucose readings and summary](docs/screenshots/dashboard.png)
+
+[Add a reading](docs/screenshots/add.png) · [Reading history](docs/screenshots/history.png) · [Daily report](docs/screenshots/daily.png) · [Month-to-date report](docs/screenshots/month-to-date.png) · [Previous month](docs/screenshots/previous-month.png)
+
 ## Features
 
 - **Secure Authentication**
@@ -124,6 +130,8 @@ Copy `.env.example` to `server/.env` and fill in your local PostgreSQL password 
 ```bash
 cp .env.example server/.env
 ```
+
+Connection URLs take precedence over individual fields. If you use `DB_PASSWORD`, comment out both `DATABASE_URL` and `TEST_DATABASE_URL`. Use a separate, disposable test database because the integration tests clear its users and readings.
 
 Generate a strong `JWT_SECRET`:
 
@@ -274,6 +282,8 @@ All responses follow a consistent JSON envelope:
 | `PUT` | `/api/readings/:id` | Bearer JWT | Update an existing reading belonging to the user |
 | `DELETE` | `/api/readings/:id` | Bearer JWT | Delete an existing reading belonging to the user |
 
+For pagination, use `GET /api/readings?page=1&limit=20`. Providing either parameter enables pagination. The defaults are page 1 and 20 readings per page, with a maximum limit of 100. The response includes `page`, `limit`, and the total number of matching readings before pagination. Omitting both parameters returns all matching readings.
+
 ### Reports
 
 | Method | Endpoint | Auth | Description |
@@ -284,7 +294,9 @@ All responses follow a consistent JSON envelope:
 
 ---
 
-## Assumptions & Design Decisions
+## Notes
+
+### Assumptions & Design Decisions
 
 1. **Raw `DATE` parsing in `pg`:** PostgreSQL `DATE` (`OID 1082`) columns are parsed as `'YYYY-MM-DD'` strings in `server/config/db.js` to avoid timezone shifts when serializing JavaScript `Date` objects to JSON.
 2. **Race-condition safety:** In addition to the `UNIQUE (user_id, reading_date, time_slot)` constraint, `readingService.js` wraps creates and updates in a PostgreSQL transaction with `pg_advisory_xact_lock` keyed on `user_id:reading_date` so simultaneous requests on the same day are strictly serialized.
@@ -295,7 +307,7 @@ All responses follow a consistent JSON envelope:
 
 ---
 
-## Future Improvements
+### Future Improvements
 
 - Migrate JWT storage to `HttpOnly`, `Secure`, `SameSite` cookies with CSRF protection.
 - Add optional notes/meal tags and medication logs per reading.
