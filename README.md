@@ -4,6 +4,9 @@ A clean, well-structured, beginner-friendly full-stack web application for track
 
 Built with **React + Vite + Tailwind CSS**, **Node.js + Express.js**, and **PostgreSQL (`pg`)**.
 
+**Demo video** · [Watch the 2-minute demo](docs/sweety-demo.webm)
+<!-- Hosted video placeholder: [Watch the 2-minute demo](PASTE_LINK_HERE) -->
+
 ---
 
 ## Screenshots
@@ -144,9 +147,9 @@ Vite proxies `/api` to port 5000 by default. Set `VITE_API_URL` in `client/.env`
 
 ## Troubleshooting
 
-- **Connection refused** ? Check that PostgreSQL is running and verify the host, port and password in both URLs in `server/.env`.
-- **Database does not exist** ? Run `CREATE DATABASE sweety_db;` or `CREATE DATABASE sweety_test_db;` in psql for the missing database.
-- **Port in use** ? Stop the process using the port or change `PORT` and update `VITE_API_URL` to match. If Vite changes ports, update `CLIENT_URL` too.
+- **Connection refused** — Check that PostgreSQL is running and verify the host, port and password in both URLs in `server/.env`.
+- **Database does not exist** — Run `CREATE DATABASE sweety_db;` or `CREATE DATABASE sweety_test_db;` in psql for the missing database.
+- **Port in use** — Stop the process using the port or change `PORT` and update `VITE_API_URL` to match. If Vite changes ports, update `CLIENT_URL` too.
 
 ---
 
@@ -276,6 +279,8 @@ For pagination, use `GET /api/readings?page=1&limit=20`. Providing either parame
 ---
 
 ## Notes
+
+Pagination is available only through the readings API. The UI loads all matching readings and uses Recharts for report charts.
 
 ### Assumptions & Design Decisions
 
