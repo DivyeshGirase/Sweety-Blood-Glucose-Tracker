@@ -4,8 +4,7 @@ A clean, well-structured, beginner-friendly full-stack web application for track
 
 Built with **React + Vite + Tailwind CSS**, **Node.js + Express.js**, and **PostgreSQL (`pg`)**.
 
-**Demo video** · [Watch the 2-minute demo](docs/sweety-demo.webm)
-<!-- Hosted video placeholder: [Watch the 2-minute demo](PASTE_LINK_HERE) -->
+**Demo video** · [Watch on Google Drive](https://drive.google.com/file/d/1ljyw29guk6yzv1mt1ATQ5kt2SZb9G2DB/view?usp=drivesdk) · [Download the 2-minute demo from GitHub](https://github.com/DivyeshGirase/Sweety-Blood-Glucose-Tracker/raw/refs/heads/main/docs/sweety-demo.webm)
 
 ---
 
