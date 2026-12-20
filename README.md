@@ -1,6 +1,6 @@
 # Sweety – Blood Glucose Tracker
 
-A clean, production-quality, beginner-friendly full-stack web application for tracking daily blood glucose readings and viewing daily, month-to-date, and monthly summary reports.
+A clean, well-structured, beginner-friendly full-stack web application for tracking daily blood glucose readings and viewing daily, month-to-date, and monthly summary reports.
 
 Built with **React + Vite + Tailwind CSS**, **Node.js + Express.js**, and **PostgreSQL (`pg`)**.
 
@@ -125,47 +125,28 @@ The schema is automatically created by running `npm run db:init` inside `server/
 
 ## Environment Configuration
 
-Copy `.env.example` to `server/.env` and fill in your local PostgreSQL password and a strong JWT secret:
+From the project root, copy the server settings and optionally override the frontend API URL.
 
 ```bash
 cp .env.example server/.env
+cp client/.env.example client/.env  # optional
 ```
 
-Connection URLs take precedence over individual fields. If you use `DB_PASSWORD`, comment out both `DATABASE_URL` and `TEST_DATABASE_URL`. Use a separate, disposable test database because the integration tests clear its users and readings.
+In `server/.env`, set `DATABASE_URL` to the application database and `TEST_DATABASE_URL` to a separate, disposable test database. The tests clear users and readings. Replace the example credentials in both URLs and percent-encode special characters in the password.
 
-Generate a strong `JWT_SECRET`:
+Generate a private value for `JWT_SECRET` and paste it into `server/.env`.
 
 ```bash
 node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
 ```
 
-Required variables in `server/.env`:
+Vite proxies `/api` to port 5000 by default. Set `VITE_API_URL` in `client/.env` only if you need a different API address.
 
-```env
-PORT=5000
-NODE_ENV=development
-CLIENT_URL=http://localhost:5173
+## Troubleshooting
 
-DATABASE_URL=postgresql://postgres:your_password_here@localhost:5432/sweety_db
-# Or individual fields:
-DB_HOST=localhost
-DB_PORT=5432
-DB_NAME=sweety_db
-DB_USER=postgres
-DB_PASSWORD=your_password_here
-
-TEST_DATABASE_URL=postgresql://postgres:your_password_here@localhost:5432/sweety_test_db
-TEST_DB_NAME=sweety_test_db
-
-JWT_SECRET=replace_with_a_strong_random_secret_key
-JWT_EXPIRES_IN=7d
-```
-
-Optional frontend override (`client/.env`):
-
-```env
-VITE_API_URL=http://localhost:5000/api
-```
+- **Connection refused** ? Check that PostgreSQL is running and verify the host, port and password in both URLs in `server/.env`.
+- **Database does not exist** ? Run `CREATE DATABASE sweety_db;` or `CREATE DATABASE sweety_test_db;` in psql for the missing database.
+- **Port in use** ? Stop the process using the port or change `PORT` and update `VITE_API_URL` to match. If Vite changes ports, update `CLIENT_URL` too.
 
 ---
 
@@ -221,7 +202,7 @@ The seed script inserts sample readings across recent days and the previous cale
 
 ## Running Tests
 
-Make sure `sweety_test_db` exists and `TEST_DATABASE_URL` / `TEST_DB_NAME` is configured in `server/.env`.
+Make sure `sweety_test_db` exists and `TEST_DATABASE_URL` is configured in `server/.env`.
 
 ```bash
 cd server
