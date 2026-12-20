@@ -182,6 +182,48 @@ describe('Readings CRUD & Validation API (Integration)', () => {
     expect(fifth.body.success).toBe(false);
   });
 
+  function utcDay(offset) {
+    const date = new Date();
+    date.setUTCDate(date.getUTCDate() + offset);
+    return date.toISOString().slice(0, 10);
+  }
+
+  test('Create and edit accept local today one day ahead of UTC', async () => {
+    const auth = `Bearer ${userAToken}`;
+    const client_today = utcDay(1);
+    const created = await request(app).post('/api/readings').set('Authorization', auth)
+      .send({ client_today, reading_date: client_today, time_slot: 'morning', glucose_value: 95 })
+      .expect(201);
+    const id = created.body.data.reading.id;
+    await request(app).put(`/api/readings/${id}`).set('Authorization', auth)
+      .send({ client_today, reading_date: client_today, glucose_value: 105 }).expect(200);
+    const future = await request(app).put(`/api/readings/${id}`).set('Authorization', auth)
+      .send({ client_today, reading_date: utcDay(2) }).expect(400);
+    expect(future.body.message).toBe('Date cannot be in the future.');
+  });
+
+  test('UTC today is tomorrow for a client one day behind UTC', async () => {
+    const response = await request(app).post('/api/readings')
+      .set('Authorization', `Bearer ${userAToken}`)
+      .send({ client_today: utcDay(-1), reading_date: utcDay(0), time_slot: 'morning', glucose_value: 95 })
+      .expect(400);
+    expect(response.body.message).toBe('Date cannot be in the future.');
+  });
+
+  test('Rejects malformed, impossible and out-of-range client dates on create and edit', async () => {
+    const auth = `Bearer ${userAToken}`;
+    const reading = await addReading(testDate, 'morning');
+    for (const client_today of ['01/02/2026', '2026-02-30', null, utcDay(-2), utcDay(2)]) {
+      const payload = { client_today, glucose_value: 110 };
+      const create = await request(app).post('/api/readings').set('Authorization', auth)
+        .send({ ...payload, reading_date: testDate, time_slot: 'after_lunch' }).expect(400);
+      const edit = await request(app).put(`/api/readings/${reading.id}`).set('Authorization', auth)
+        .send(payload).expect(400);
+      expect(create.body.message).toMatch(/client_today/);
+      expect(edit.body.message).toMatch(/client_today/);
+    }
+  });
+
   test('Rejects future dates with exact message', async () => {
     const futureDate = getFutureDateString(3);
     const res = await request(app)

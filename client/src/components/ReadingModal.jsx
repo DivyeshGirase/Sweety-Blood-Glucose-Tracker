@@ -65,6 +65,7 @@ export default function ReadingModal({
     }
 
     const payload = {
+      client_today: getTodayDateString(),
       reading_date: form.reading_date,
       time_slot: form.time_slot,
       glucose_value: Number(String(form.glucose_value).trim()),

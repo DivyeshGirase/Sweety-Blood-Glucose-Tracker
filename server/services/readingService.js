@@ -36,8 +36,8 @@ function groupReadingsByDay(readings) {
   }));
 }
 
-async function createReading(userId, { reading_date, time_slot, glucose_value }) {
-  if (isFutureDate(reading_date)) {
+async function createReading(userId, { reading_date, time_slot, glucose_value, client_today }) {
+  if (isFutureDate(reading_date, client_today)) {
     throw new AppError('Date cannot be in the future.', 400);
   }
 
@@ -182,7 +182,7 @@ async function updateReading(userId, readingId, updates) {
     const targetValue =
       updates.glucose_value !== undefined ? updates.glucose_value : existing.glucose_value;
 
-    if (isFutureDate(targetDate)) {
+    if (isFutureDate(targetDate, updates.client_today)) {
       throw new AppError('Date cannot be in the future.', 400);
     }
 

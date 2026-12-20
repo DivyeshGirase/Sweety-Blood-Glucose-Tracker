@@ -1,7 +1,7 @@
 const { body, param, query } = require('express-validator');
 const { handleValidationErrors } = require('../middleware/validate');
 const { TIME_SLOTS, GLUCOSE_MIN, GLUCOSE_MAX } = require('../utils/constants');
-const { isValidDateString, isFutureDate } = require('../utils/dateUtils');
+const { isValidDateString, isFutureDate, isClientDateInRange } = require('../utils/dateUtils');
 
 function parseStrictWholeNumber(rawValue) {
   if (typeof rawValue === 'number') {
@@ -49,8 +49,13 @@ const glucoseValueRule = (fieldName = 'glucose_value', optional = false) =>
     return true;
   });
 
+const clientTodayRule = body('client_today')
+  .optional()
+  .custom((value) => isClientDateInRange(value))
+  .withMessage('client_today must be a valid YYYY-MM-DD date within one day of today in UTC.');
+
 const readingDateRule = (fieldName = 'reading_date', optional = false) =>
-  body(fieldName).custom((value) => {
+  body(fieldName).custom((value, { req }) => {
     if (optional && value === undefined) {
       return true;
     }
@@ -63,7 +68,7 @@ const readingDateRule = (fieldName = 'reading_date', optional = false) =>
       throw new Error('Please enter a valid date in YYYY-MM-DD format.');
     }
 
-    if (isFutureDate(value)) {
+    if (isFutureDate(value, req.body.client_today)) {
       throw new Error('Date cannot be in the future.');
     }
 
@@ -95,6 +100,7 @@ const readingIdParamValidation = [
 ];
 
 const createReadingValidation = [
+  clientTodayRule,
   readingDateRule('reading_date', false),
   timeSlotRule('time_slot', false),
   glucoseValueRule('glucose_value', false),
@@ -102,6 +108,7 @@ const createReadingValidation = [
 ];
 
 const updateReadingValidation = [
+  clientTodayRule,
   param('id')
     .custom((value) => /^\d+$/.test(value) && Number(value) > 0)
     .withMessage('Invalid reading ID.'),

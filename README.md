@@ -279,6 +279,8 @@ For pagination, use `GET /api/readings?page=1&limit=20`. Providing either parame
 
 ### Assumptions & Design Decisions
 
+When creating or editing a reading, the browser sends its local date as `client_today` (YYYY-MM-DD). The API rejects malformed dates and dates more than one calendar day from UTC today. If omitted, the server's local date determines whether the reading is in the future.
+
 1. **Raw `DATE` parsing in `pg`:** PostgreSQL `DATE` (`OID 1082`) columns are parsed as `'YYYY-MM-DD'` strings in `server/config/db.js` to avoid timezone shifts when serializing JavaScript `Date` objects to JSON.
 2. **Race-condition safety:** In addition to the `UNIQUE (user_id, reading_date, time_slot)` constraint, `readingService.js` wraps creates and updates in a PostgreSQL transaction with `pg_advisory_xact_lock` keyed on `user_id:reading_date` so simultaneous requests on the same day are strictly serialized.
 3. **Whole-number glucose validation:** Decimals like `120.5` or `"120.0"`, non-numeric strings, and out-of-range integers are rejected with `"Value must be between 40 and 600 mg/dl."`.

@@ -4,6 +4,7 @@ const { sendSuccess } = require('../utils/response');
 async function createReading(req, res, next) {
   try {
     const reading = await readingService.createReading(req.user.id, {
+      client_today: req.body.client_today,
       reading_date: req.body.reading_date,
       time_slot: req.body.time_slot,
       glucose_value: req.body.glucose_value,
@@ -58,6 +59,7 @@ async function getReadingById(req, res, next) {
 async function updateReading(req, res, next) {
   try {
     const reading = await readingService.updateReading(req.user.id, Number(req.params.id), {
+      client_today: req.body.client_today,
       reading_date: req.body.reading_date,
       time_slot: req.body.time_slot,
       glucose_value: req.body.glucose_value,

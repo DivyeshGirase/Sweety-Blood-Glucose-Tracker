@@ -30,6 +30,12 @@ function isValidDateString(value) {
   );
 }
 
+function isClientDateInRange(dateStr, now = new Date()) {
+  if (!isValidDateString(dateStr)) return false;
+  const utcToday = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  return Math.abs(Date.parse(dateStr) - utcToday) <= 24 * 60 * 60 * 1000;
+}
+
 function isFutureDate(dateStr, referenceDateStr = getTodayDateString()) {
   if (!isValidDateString(dateStr)) {
     return false;
@@ -66,6 +72,7 @@ module.exports = {
   formatLocalDate,
   getTodayDateString,
   isValidDateString,
+  isClientDateInRange,
   isFutureDate,
   getDaysInMonth,
   getMonthToDateRange,
